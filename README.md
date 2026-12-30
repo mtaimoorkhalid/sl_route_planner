@@ -1,20 +1,20 @@
 # SL Route Planner
 
-Finds the fastest order to visit several places in Stockholm by public transport.
+Many times I have multiple places to go to in one day, and I don't know which one I should go to first. I could not find an app that tells me this. The apps I know take you from one place to another, but they don't plan the whole day.
 
-I often have several places to visit in one day, and no app would tell me which one to go to first. They all plan one trip from A to B. So I made this one.
+So I made this one. I write where I start, what time I leave, which places I want to go to, and how long I will stay at each place. Then it checks the bus, metro and train times and gives me the complete route: go to this place first, take this bus, get off at this station, then go to the next one. This way I am done in less time and with less effort. It can also plan the way back home.
 
-You enter your home address, when you want to leave, and the places you want to go with the minutes you will stay at each. It tries every order with real bus, metro and train journeys, and gives you the one that gets you through the day fastest: which place comes first, which line to take, where to get off, and when you leave and arrive. It can include the trip back home.
+## How it works
 
-## Stack
+It tries every possible order of the places and looks up the real journeys for each one. Then it picks the order that takes the least time.
 
-- **Backend:** Node.js, Express, axios
-- **Frontend:** React, Vite
-- **Data:** ResRobot v2.1 API (Trafiklab) for journeys and stop names, OpenStreetMap Nominatim for geocoding
+The journeys come from the ResRobot API from Trafiklab, which has the times for SL. OpenStreetMap is used to find the addresses on the map. The backend is Node.js with Express, and the frontend is React with Vite.
 
-## Run it
+## How to run it
 
-You need Node.js and a free ResRobot API key from [trafiklab.se](https://www.trafiklab.se).
+You need Node.js and a free ResRobot key from [trafiklab.se](https://www.trafiklab.se).
+
+Start the backend:
 
 ```bash
 cd backend
@@ -23,17 +23,18 @@ cp .env.example .env   # add your key
 npm run dev            # http://localhost:5000
 ```
 
+Then the frontend:
+
 ```bash
 cd frontend
 npm install
 npm run dev            # http://localhost:5173
 ```
 
-## Limits
+## What is not good yet
 
-- It checks every possible order, so the number of lookups grows fast with each extra destination.
-- The backend pauses between API calls, so a search with several places takes a while.
+Because it tries every order, it gets slow when you add many places. It also waits a little between the requests to the APIs. Three places are fine, four take about a minute, and with five you wait more than six minutes.
 
 ## License
 
-All rights reserved. You are welcome to read the code. To use any of it, ask me first, and credit me if I say yes. See [LICENSE](LICENSE).
+All rights reserved. You can read the code, but if you want to use any of it, please ask me first and give me credit. See [LICENSE](LICENSE).
