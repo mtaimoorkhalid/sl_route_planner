@@ -31,3 +31,7 @@ npm run dev            # http://localhost:5173
 
 - It checks every possible order, so the number of lookups grows fast with each extra destination.
 - The backend pauses between API calls, so a search with several places takes a while.
+
+## License
+
+All rights reserved. You are welcome to read the code. To use any of it, ask me first, and credit me if I say yes. See [LICENSE](LICENSE).
