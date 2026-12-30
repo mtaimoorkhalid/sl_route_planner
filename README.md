@@ -2,7 +2,9 @@
 
 Finds the fastest order to visit several places in Stockholm by public transport.
 
-You enter a home address, a departure time and a list of destinations with the minutes you will spend at each. The backend tries every visiting order, looks up real journeys for each one and returns the quickest itinerary with step-by-step directions. It can include the trip back home.
+I often have several places to visit in one day, and no app would tell me which one to go to first. They all plan one trip from A to B. So I made this one.
+
+You enter your home address, when you want to leave, and the places you want to go with the minutes you will stay at each. It tries every order with real bus, metro and train journeys, and gives you the one that gets you through the day fastest: which place comes first, which line to take, where to get off, and when you leave and arrive. It can include the trip back home.
 
 ## Stack
 
