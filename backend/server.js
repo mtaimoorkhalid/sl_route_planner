@@ -102,7 +102,6 @@ const getRealTransitDetails = async (originLoc, destLoc, departureTimeDate) => {
           const name = cleanVehicle(leg.name);
           const direction = cleanStr(leg.direction);
           
-          // WE RESTORED THE DROP OFF TEXT HERE!
           instruction = `Take ${name}${direction ? ' towards ' + direction : ''}. Get off at ${destName}.`;
 
           const lowerName = name.toLowerCase();

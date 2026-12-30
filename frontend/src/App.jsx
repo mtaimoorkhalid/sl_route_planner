@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 
 // --- CUSTOM AUTOCOMPLETE COMPONENT ---
@@ -230,7 +230,7 @@ function App() {
                   <span style={{ fontWeight: 'bold' }}>{leg.transitDuration} mins</span>
                 </div>
 
-                {/* VISUAL TIMELINE - RESTORED TO THE VERSION YOU LOVED */}
+                {/* Timeline of steps */}
                 <div style={{ paddingLeft: '24px', borderLeft: '3px solid #0055ff', marginLeft: '16px', position: 'relative' }}>
                   {leg.steps && leg.steps.map((step, stepIdx) => (
                     <div key={stepIdx} style={{ position: 'relative', padding: '15px 0', display: 'flex', alignItems: 'center', gap: '15px' }}>
