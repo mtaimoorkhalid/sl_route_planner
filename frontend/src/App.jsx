@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 
+const MAX_PLACES = 6;
+
 // --- CUSTOM AUTOCOMPLETE COMPONENT ---
 function AddressAutocomplete({ value, onChange, placeholder, style }) {
   const [suggestions, setSuggestions] = useState([]);
@@ -30,7 +32,7 @@ function AddressAutocomplete({ value, onChange, placeholder, style }) {
   };
 
   const handleSelect = (suggestion) => {
-    onChange(suggestion);
+    onChange(suggestion.name, { lat: suggestion.lat, lon: suggestion.lon });
     setShowDropdown(false);
   };
 
@@ -41,7 +43,7 @@ function AddressAutocomplete({ value, onChange, placeholder, style }) {
         value={value}
         onChange={handleInputChange}
         placeholder={placeholder}
-        style={{ ...style, width: '100%' }}
+        style={{ ...style, width: '100%', boxSizing: 'border-box' }}
         required
       />
       
@@ -67,7 +69,7 @@ function AddressAutocomplete({ value, onChange, placeholder, style }) {
               onMouseLeave={(e) => { e.target.style.background = 'white'; e.target.style.color = '#444'; }}
             >
               <span style={{ fontSize: '16px', pointerEvents: 'none' }}>📍</span> 
-              <span style={{ pointerEvents: 'none' }}>{sug}</span>
+              <span style={{ pointerEvents: 'none' }}>{sug.name}</span>
             </li>
           ))}
         </ul>
@@ -79,6 +81,9 @@ function AddressAutocomplete({ value, onChange, placeholder, style }) {
 // --- MAIN APP ---
 function App() {
   const [homeAddress, setHomeAddress] = useState("");
+  const [homeCoords, setHomeCoords] = useState(null);
+  const [ticketMinutes, setTicketMinutes] = useState("75");
+  const [error, setError] = useState("");
   
   const [departureTime, setDepartureTime] = useState(() => {
     const now = new Date();
@@ -101,6 +106,7 @@ function App() {
           const res = await axios.get(`http://localhost:5000/api/reverse-geocode?lat=${latitude}&lon=${longitude}`);
           if (res.data.address) {
             setHomeAddress(res.data.address);
+            setHomeCoords({ lat: latitude, lon: longitude });
           }
         } catch (error) {
           console.error("Failed to reverse geocode location:", error);
@@ -113,25 +119,30 @@ function App() {
     setDestinations([...destinations, { address: "", timeSpentMinutes: 0 }]);
   };
 
-  const handleDestinationChange = (index, field, value) => {
-    const updatedDestinations = [...destinations];
-    updatedDestinations[index][field] = value;
-    setDestinations(updatedDestinations);
+  const changeDestination = (index, change) => {
+    setDestinations(destinations.map((d, i) => (i === index ? { ...d, ...change } : d)));
+  };
+
+  const removeDestination = (index) => {
+    setDestinations(destinations.filter((_, i) => i !== index));
   };
 
   const calculateRoute = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     setResult(null);
+    setError("");
 
-    const payload = { homeAddress, departureTime, isRoundTrip, destinations };
+    const payload = {
+      homeAddress, homeCoords, departureTime, isRoundTrip, destinations,
+      ticketMinutes: ticketMinutes ? Number(ticketMinutes) : null
+    };
     
     try {
       const response = await axios.post('http://localhost:5000/api/calculate-route', payload);
       setResult(response.data.bestRoute);
-    } catch (error) {
-      console.error("Failed to calculate route:", error);
-      alert("Error calculating route. Check your Express server console for details.");
+    } catch (err) {
+      setError(err.response?.data?.error || "The server did not answer. Is the backend running?");
     } finally {
       setIsLoading(false);
     }
@@ -147,7 +158,7 @@ function App() {
           <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '5px' }}>Current Location (Home):</label>
           <AddressAutocomplete 
             value={homeAddress} 
-            onChange={(val) => setHomeAddress(val)} 
+            onChange={(val, coords) => { setHomeAddress(val); setHomeCoords(coords || null); }} 
             placeholder="Locating you..."
             style={{ padding: '10px', boxSizing: 'border-box', border: '1px solid #ccc', borderRadius: '4px' }}
           />
@@ -161,6 +172,17 @@ function App() {
             onChange={(e) => setDepartureTime(e.target.value)}
             style={{ width: '100%', padding: '10px', boxSizing: 'border-box', border: '1px solid #ccc', borderRadius: '4px' }}
             required
+          />
+        </div>
+
+        <div style={{ marginBottom: '15px' }}>
+          <label htmlFor="ticket" style={{ display: 'block', fontWeight: 'bold', marginBottom: '5px' }}>Ticket time in minutes (empty = no limit):</label>
+          <input
+            id="ticket"
+            type="number" min="1" max="1440"
+            value={ticketMinutes}
+            onChange={(e) => setTicketMinutes(e.target.value)}
+            style={{ width: '100%', padding: '10px', boxSizing: 'border-box', border: '1px solid #ccc', borderRadius: '4px' }}
           />
         </div>
 
@@ -182,7 +204,7 @@ function App() {
             
             <AddressAutocomplete 
               value={dest.address} 
-              onChange={(val) => handleDestinationChange(index, 'address', val)} 
+              onChange={(val, coords) => changeDestination(index, { address: val, coords: coords || null })} 
               placeholder={`Destination ${index + 1} Address`}
               style={{ flex: 2, padding: '10px', border: '1px solid #ccc', borderRadius: '4px' }}
             />
@@ -191,21 +213,29 @@ function App() {
               type="number" 
               placeholder="Mins spent"
               value={dest.timeSpentMinutes}
-              onChange={(e) => handleDestinationChange(index, 'timeSpentMinutes', parseInt(e.target.value) || 0)}
-              style={{ flex: 1, padding: '10px', border: '1px solid #ccc', borderRadius: '4px' }}
+              min="0" max="1440"
+              onChange={(e) => changeDestination(index, { timeSpentMinutes: parseInt(e.target.value) || 0 })}
+              style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', padding: '10px', border: '1px solid #ccc', borderRadius: '4px' }}
               required
             />
+
+            {destinations.length > 1 && (
+              <button type="button" onClick={() => removeDestination(index)} aria-label={`Remove destination ${index + 1}`}
+                style={{ padding: '0 12px', border: '1px solid #ccc', borderRadius: '4px', background: 'white', color: '#555', cursor: 'pointer' }}>✕</button>
+            )}
           </div>
         ))}
 
-        <button type="button" onClick={addDestination} style={{ marginBottom: '20px', cursor: 'pointer', background: 'transparent', border: '2px dashed #0055ff', color: '#0055ff', padding: '10px', width: '100%', borderRadius: '4px', fontWeight: 'bold' }}>
+        {destinations.length < MAX_PLACES ? <button type="button" onClick={addDestination} style={{ marginBottom: '20px', cursor: 'pointer', background: 'transparent', border: '2px dashed #0055ff', color: '#0055ff', padding: '10px', width: '100%', borderRadius: '4px', fontWeight: 'bold' }}>
           + Add Another Destination
-        </button>
+        </button> : <p style={{ textAlign: 'center', color: '#555' }}>You can add up to {MAX_PLACES} places.</p>}
 
         <button type="submit" disabled={isLoading} style={{ padding: '15px', background: isLoading ? '#9e9e9e' : '#0055ff', color: 'white', border: 'none', borderRadius: '4px', cursor: isLoading ? 'not-allowed' : 'pointer', width: '100%', fontSize: '18px', fontWeight: 'bold', transition: 'background 0.3s' }}>
           {isLoading ? 'Calculating Best Route...' : 'Calculate Best Route'}
         </button>
       </form>
+
+      {error && <p role="alert" style={{ padding: '15px', background: '#fdecea', color: '#b71c1c', borderRadius: '6px' }}>{error}</p>}
 
       {/* RESULT DISPLAY AREA */}
       {result && (
@@ -216,6 +246,14 @@ function App() {
             <p style={{ margin: 0 }}><b>Total Transit:</b> {result.totalTransitMinutes} mins</p>
           </div>
           
+          {result.ticketMinutes && result.tickets > 0 && (
+            <p style={{ padding: '12px 15px', borderRadius: '6px', fontWeight: 'bold', background: result.tickets === 1 ? '#e8f5e9' : '#fff3e0', color: result.tickets === 1 ? '#1b5e20' : '#9a3412' }}>
+              {result.tickets === 1
+                ? `One ${result.ticketMinutes}-minute ticket is enough.`
+                : `You need ${result.tickets} tickets of ${result.ticketMinutes} minutes.`}
+            </p>
+          )}
+
           <div>
             {result.itinerary.map((leg, i) => (
               <div key={i} style={{ marginBottom: '30px', padding: '20px', background: '#fff', borderRadius: '8px', border: '1px solid #e0e0e0', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
@@ -229,6 +267,8 @@ function App() {
                   <span>Arrive: <b style={{ color: '#388e3c' }}>{leg.arriveTime}</b></span>
                   <span style={{ fontWeight: 'bold' }}>{leg.transitDuration} mins</span>
                 </div>
+
+                {leg.waitBefore > 0 && <p style={{ margin: '0 0 15px', color: '#555' }}>You have {leg.waitBefore} min before you need to leave.</p>}
 
                 {/* Timeline of steps */}
                 <div style={{ paddingLeft: '24px', borderLeft: '3px solid #0055ff', marginLeft: '16px', position: 'relative' }}>
